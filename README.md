@@ -2,7 +2,7 @@
 
 ## ROGcontrol 控制中心
 
-经过修改后适配 12700H，并增加了键盘神光同步、键盘呼吸颜色等功能（原版只有单一颜色，只能调节亮度，无法调节颜色）。它基于 MHelper-0.3.1（https://github.com/FranciumOS-org/MHelper）与 RogControl 0.6.0（ROG Control for macOS on the ASUS ROG Zephyrus G14 (GA403WM)，原版仅支持 AMD CPU，https://github.com/thanhnndev/rog-control-macos）合并修改而成。ROGcontrol 已重新打包，加入中文语言包和内置扬声器与耳机的自动切换界面，并已通过认证。传感器部分使用 WorkBuddy 修改的 AsusWmi.kext，电源部分使用 12700H 专用的 IntelPower.kext 修改版。
+经过WorkBuddy多次修改后适配 12700H，并增加了键盘神光同步、键盘呼吸颜色等功能（原版只有单一颜色，只能调节亮度，无法调节颜色，可能只适合ASUS ROG Zephyrus G14 (GA403WM)）。它基于 MHelper-0.3.1（https://github.com/FranciumOS-org/MHelper）与 RogControl 0.6.0（ROG Control for macOS on the ASUS ROG Zephyrus G14 (GA403WM)，原版仅支持 AMD CPU，https://github.com/thanhnndev/rog-control-macos）合并修改而成。ROGcontrol 已重新打包，加入中文语言包和内置扬声器与耳机的自动切换界面，并已通过认证。传感器部分使用 WorkBuddy 修改的 AsusWmi.kext，电源部分使用 12700H 专用的 IntelPower.kext 修改版。
 
 ## 截图
 
