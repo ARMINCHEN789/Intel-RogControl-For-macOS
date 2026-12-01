@@ -7,6 +7,7 @@
 //
 //   0x7C  M3      built-in microphone mute on / off (CoreAudio)
 //   0x38  M4      opens ROG Control
+//   02 E2 consumer mute (Fn+F1 / M1): the ALC285 has no output-mute property, so toggle the volume instead
 //   0x88  Fn+F12  airplane mode: Wi-Fi and Bluetooth off, then back on as they were (report 0x03)
 //         Fn+F9   the firmware types Win+P (one keyboard report with GUI and P together, GUI then held about 7 s), which
 //                 macOS sees as Cmd+P. rogkeyd opens Displays settings (Win+P is Windows' display switcher) and, with the
@@ -70,6 +71,73 @@ func toggleMic() {
     v = v == 0 ? 1 : 0
     let r = AudioObjectSetPropertyData(mic, &a, 0, nil, 4, &v)
     log(r == noErr ? "M3: microphone \(v == 1 ? "muted" : "on")" : "M3: mute failed \(r)")
+}
+
+// ---- output mute (GU603ZM: Fn+F1 and M1) ---------------------------------------------------------------------------------
+// This machine's ALC285 "内建输出" has no kAudioDevicePropertyMute: macOS draws the mute OSD but the sound keeps playing.
+// Use the device's mute property when one exists, otherwise save the volume and set it to 0.
+func defaultOutput() -> AudioObjectID? {
+    var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                                       mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    var d: AudioObjectID = 0, n: UInt32 = UInt32(MemoryLayout<AudioObjectID>.size)
+    guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, 0, nil, &n, &d) == noErr else { return nil }
+    return d
+}
+func getU32(_ d: AudioObjectID, _ sel: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope,
+            _ elem: AudioObjectPropertyElement) -> UInt32? {
+    var a = AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: elem)
+    var v: UInt32 = 0, n: UInt32 = 4
+    guard AudioObjectGetPropertyData(d, &a, 0, nil, &n, &v) == noErr else { return nil }
+    return v
+}
+func setU32(_ d: AudioObjectID, _ sel: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope,
+            _ elem: AudioObjectPropertyElement, _ value: UInt32) -> OSStatus {
+    var a = AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: elem)
+    var v = value
+    return AudioObjectSetPropertyData(d, &a, 0, nil, 4, &v)
+}
+var savedVolumes: [AudioObjectPropertyElement: UInt32] = [:]  // raw scalar per channel, restored on next press
+var savedDevice: AudioObjectID? = nil
+var lastMute: UInt64 = 0
+func muteOutput(_ source: String) {
+    let now = DispatchTime.now().uptimeNanoseconds
+    if now &- lastMute < 400_000_000 { return }  // a single press can produce repeated consumer reports
+    lastMute = now
+    guard let d = defaultOutput() else { log("\(source): no default output device"); return }
+    // If the device has a native mute property, macOS's own consumer-mute handling already toggles it.
+    // Acting here as well would toggle twice and cancel out, so only fix the case where the property is missing.
+    if getU32(d, kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput, kAudioObjectPropertyElementMain) != nil {
+        log("\(source): output has native mute; macOS handles it")
+        return
+    }
+    if let prev = savedDevice, prev != d {       // output device changed while muted
+        savedVolumes.removeAll()
+        savedDevice = nil
+    }
+    let scope = kAudioDevicePropertyScopeOutput
+    let channels: [AudioObjectPropertyElement] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    if savedVolumes.isEmpty {
+        for elem in channels {
+            guard let raw = getU32(d, kAudioDevicePropertyVolumeScalar, scope, elem) else { continue }
+            savedVolumes[elem] = raw                 // keep zero channels too, so they can be rebalanced on restore
+            guard raw > 0 else { continue }
+            let r = setU32(d, kAudioDevicePropertyVolumeScalar, scope, elem, 0)
+            log("\(source): e\(elem) muted from \(String(format: "%.2f", Float32(bitPattern: raw)))\(r == noErr ? "" : " failed \(r)")")
+        }
+        if savedVolumes.isEmpty { log("\(source): output device has no volume property"); return }
+        savedDevice = d
+        log("\(source): muted \(savedVolumes.count) channel(s)")
+    } else {
+        let fallback = savedVolumes.values.max() ?? 0  // a channel left at 0 by an older build gets the loudest channel's level
+        for (elem, raw) in savedVolumes {
+            let v = raw > 0 ? raw : fallback
+            let r = setU32(d, kAudioDevicePropertyVolumeScalar, scope, elem, v)
+            log("\(source): e\(elem) restored to \(String(format: "%.2f", Float32(bitPattern: v)))\(r == noErr ? "" : " failed \(r)")")
+        }
+        savedVolumes.removeAll()
+        savedDevice = nil
+        log("\(source): unmuted all channels")
+    }
 }
 func openRogControl() {
     let url = URL(fileURLWithPath: "/Applications/RogControl.app")
@@ -157,6 +225,7 @@ func key(_ code: UInt8) {
     case 0x7C: toggleMic()
     case 0x38: openRogControl()
     case 0x88: airplane()
+    // 0xEC / 0xEA are spurious on ROG N-KEY keyboards (hid-asus filters them); the real mute key is consumer 0xE2.
     default: break
     }
     toWmi(code)
@@ -171,6 +240,15 @@ let onReport: IOHIDReportCallback = { _, _, _, type, id, report, len in
     if id == 0x5A, len >= 2, report[1] != 0 { key(report[1]) }
     else if id == 0x03 { key(0x88) }
     else if id == 0x01, len >= 6 { keyboardReport(report[1], report[5] & 0x08 != 0) }   // byte 1 modifiers, P = usage 0x13
+    else if id == 0x02, len >= 2 {
+        let bytes = (0..<min(len, 8)).map { String(format: "%02x", report[$0]) }.joined(separator: " ")
+        log("consumer: \(bytes)")
+        if len >= 3 && (report[1] == 0xE2 || report[2] == 0xE2) { muteOutput("consumer mute (M1/F1)") }
+    }
+    else if len >= 2, id != 0x01 {
+        let bytes = (0..<min(len, 8)).map { String(format: "%02x", report[$0]) }.joined(separator: " ")
+        log("report \(String(format: "%02x", id)): \(bytes)")
+    }
 }
 // Fn+F9 = GUI (left or right) and P appearing in the same report.
 var lastGui = false, lastP = false

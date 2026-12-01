@@ -21,6 +21,56 @@ for all keys. The keyboard sends them in two ways.
 | M3 | 5A 7c | rogkeyd: built-in mic mute |
 | M4 | 5A 38 | rogkeyd: opens ROG Control |
 
+## GU603ZM (this machine, checked 2026-12-02)
+
+The photo of the GU603ZM keyboard shows a different function row from the GA403WM above. Printed icon / Windows
+function → what happens in macOS now:
+
+| Key | Printed icon | Report on this machine | macOS action |
+|---|---|---|---|
+| Fn+F1 | speaker with x — mute | consumer `02 E2` (`5A EC` is spurious) | rogkeyd toggles output mute |
+| Fn+F2 / F3 | keyboard with dim / bright rays — backlight − / + | `5A C5` / `5A C4` | AsusWmi: keyboard light down / up |
+| Fn+F4 | AURA | `5A B3` | AsusWmi: next Aura mode |
+| Fn+F5 | fan / profile | `5A AE` | AsusWmi: next performance profile |
+| Fn+F6 | Win+Shift+S — screenshot | keyboard `Win+Shift+S` | arrives as Cmd+Shift+S |
+| Fn+F7 / F8 | display brightness | `5A 10` / `5A 20` | AsusWmi brightness via BrightnessKeys |
+| Fn+F9 | display switching (Win+P) | keyboard `Win+P` | rogkeyd opens Displays, drops firmware Cmd+P |
+| Fn+F10 | touchpad | `5A 6B` | passed to AsusWmi; on/off toggle is still roadmap |
+| Fn+F11 | sleep | `5A 6C` | AsusWmi: sleep |
+| Fn+F12 | airplane | report `03` | rogkeyd: Wi-Fi and Bluetooth off, then back |
+| M1 | speaker — mute | consumer `02 E2` | same output mute toggle as Fn+F1 |
+| M2 | speaker with waves — volume + | consumer report `02` | macOS volume up |
+| M3 | mic with slash | `5A 7C` | rogkeyd toggles built-in mic mute |
+| M4 | ROG logo | `5A 38` | rogkeyd opens ROG Control |
+
+**Why Fn+F1 / M1 only showed an icon:** layout 21 of the ALC285 exposes no `kAudioDevicePropertyMute` on 内建输出, so
+macOS drew the mute OSD but kept playing sound. `muteOutput()` in `macos/RogKeys/rogkeyd.swift` now uses the device's
+mute property when it has one, and otherwise saves the volume, sets it to 0, and restores it on the next press. The 400 ms
+debounce stops a single press from toggling twice when it arrives as both vendor `EC` and consumer `E2`. rogkeyd also logs
+every consumer report, so any unmapped key can be identified from `~/Library/Logs/rogkeyd.log`.
+
+**Right channel still played (fixed 2026-12-02 04:30):** 内建输出 exposes two independent volume elements — `e1` and
+`e2`, not a master element. The first fix only touched `e1`, so the right speaker kept playing (`e1=0.00`, `e2=1.00`).
+`muteOutput()` now walks every available scalar element (0–8), saves every channel (including one already at 0), zeroes
+them all, and restores every channel on the next press. A channel saved at 0 is restored to the loudest channel's level,
+so an unbalanced state left by the older build (e1=0, e2=1) becomes balanced again. It also drops saved values if the
+default output device changed while muted.
+
+Verified 2026-12-02 04:33 on the GU603ZM: pressing Fn+F1 produces `consumer: 02 e2 00 00 00`, then rogkeyd logs
+`e1 muted from 0.87`, `e2 muted from 0.87`, `muted 2 channel(s)`. The next press logs `e1 restored to 0.87`,
+`e2 restored to 0.87`, `unmuted all channels`, and both scalars read back 0.87 (owner confirmed full mute and restore).
+A `5d ec ...` report also appears on each press; that is an Aura feature report, not the `5A EC` vendor key, and is ignored.
+
+Cross-check against Linux (2026-12-02): `drivers/hid/hid-asus.c` maps vendor `0x10/0x20` brightness, `0x6B` touchpad
+(`KEY_F21`), `0x6C` sleep, `0x7C` mic mute, `0x88` RFKILL, `0xAE` fan mode, `0xB3` AURA, `0xC4/0xC5` keyboard light and
+`0x38` ROG key; `drivers/platform/x86/asus-nb-wmi.c` agrees. Both treat `0xEA` and `0xEC` as **spurious** on ROG N-KEY
+keyboards, and map consumer `0xE2/E9/EA` to mute / volume up / volume down. That is why the mute fix listens to consumer
+`0xE2` and ignores `0xEC`.
+
+Rebuilding rogkeyd changes the binary, so macOS asks for Input Monitoring again: use ROG Control > Doctor > Fix it, or
+remove and re-add `~/Library/Application Support/RogControl/rogkeyd.app` in System Settings > Privacy & Security >
+Input Monitoring.
+
 Release is `5A 00`. Report 0x5A (usage page 0xFF31) needs no init: the keyboard sends it from power-on.
 
 macOS's keyboard driver (the AppleUserHIDEventService dext) drops page 0xFF31, and the keyboard has to stay on that driver
