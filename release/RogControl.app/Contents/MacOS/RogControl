@@ -1,0 +1,4 @@
+#!/bin/sh
+D="$(dirname "$0")"
+export DYLD_INSERT_LIBRARIES="$D/../Resources/libRogAudioLabel.dylib"
+exec "$D/RogControl.bin" "$@"

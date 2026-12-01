@@ -1,0 +1,8 @@
+# macOS 系统文件
+.DS_Store
+*.localized
+
+# 顶层原始文件（已归类到 release/ 和 screenshots/，避免重复）
+/*.kext/
+/*.app/
+/截屏*.png
