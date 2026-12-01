@@ -42,3 +42,4 @@
 
 - Francium — MHelper-0.3.1：https://github.com/FranciumOS-org/MHelper
 - thanhnndev — RogControl 0.6.0：https://github.com/thanhnndev/rog-control-macos
+- 黄家慧 zzzyy678 — SMCNvidiaGPU：https://github.com/zzzyy678/SMCNvidiaGPU
