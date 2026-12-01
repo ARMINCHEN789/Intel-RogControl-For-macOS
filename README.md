@@ -4,7 +4,7 @@
 
 经过WorkBuddy多次修改后适配 12700H，并增加了键盘神光同步、键盘呼吸颜色等功能（原版只有单一颜色，只能调节亮度，无法调节颜色，可能只适合ASUS ROG Zephyrus G14 (GA403WM)）。它基于 MHelper-0.3.1（https://github.com/FranciumOS-org/MHelper）与 RogControl 0.6.0（ROG Control for macOS on the ASUS ROG Zephyrus G14 (GA403WM)，原版仅支持 AMD CPU，https://github.com/thanhnndev/rog-control-macos）合并修改而成。ROGcontrol 已重新打包，加入中文语言包和内置扬声器与耳机的自动切换界面，并已通过认证。传感器部分使用 WorkBuddy 修改的 AsusWmi.kext，电源部分使用 12700H 专用的 IntelPower.kext 修改版。
 
-**功能键 / 修饰键（2026-12-02）**：针对 GU603ZM 补全并修正了 Fn+F1～F12、M1～M4 的键位，对照 Linux 上游 `hid-asus.c` / `asus-nb-wmi.c` 逐一核对（完整对照见 `source/docs/FN-HOTKEYS.md`）。其中 Fn+F1 与 M1 静音键此前在 macOS 下只显示图标、不出声也不静音：原因是 ALC285 的「内建输出」没有原生 mute 属性，且左右声道是独立的音量通道。现由 `rogkeyd` 接管 consumer `0xE2`，按一下保存所有声道音量并全部静音，再按一下恢复，左右声道同时生效；`0xEC` 是杂讯码已忽略。F2/F3 背光、F4 AURA、F5 性能模式、F7/F8 亮度、F9 显示切换、F11 睡眠、F12 飞行模式、M3 麦克风静音、M4 ROG 控制中心均已对应；F10 触控板开关仍在 roadmap。编译安装后请在「系统设置 → 隐私与安全性」里重新勾选 rogkeyd 的输入监控与辅助功能权限。
+**功能键 / 修饰键（2026-12-02）**：针对 GU603ZM 补全并修正了 Fn+F1～F12、M1～M4 的键位，对照 Linux 上游 `hid-asus.c` / `asus-nb-wmi.c` 逐一核对（完整对照见 `source/docs/FN-HOTKEYS.md`）。其中 Fn+F1 与 M1 静音键此前在 macOS 下只显示图标、不出声也不静音：原因是 ALC285 的「内建输出」没有原生 mute 属性，且左右声道是独立的音量通道。现由 `rogkeyd` 接管 consumer `0xE2`，按一下保存所有声道音量并全部静音，再按一下恢复，左右声道同时生效；`0xEC` 是杂讯码已忽略。F2/F3 背光、F4 AURA、F5 性能模式、F7/F8 亮度、F9 显示切换、F11 睡眠、F12 飞行模式、M3 麦克风静音、M4 ROG 控制中心均已对应；F10 触控板开关仍在 roadmap。**重装 / 重新编译后必须重勾权限**：`build-rogkeys.sh --install` 每次都会生成新的 `rogkeyd.app` 二进制，macOS 会把它当成新 App、原有授权随之失效，表现就是静音键等按键不再响应（日志里出现 `no Input Monitoring access`）。处理办法：打开「系统设置 → 隐私与安全性 → 输入监控」，先删掉列表里旧的 `rogkeyd`（若有），再点「+」重新添加 `~/Library/Application Support/RogControl/rogkeyd.app` 并勾选；同样到「辅助功能」里删旧项、重新添加并勾选同一个 App（Fn+F9 拦截 Cmd+P 需要辅助功能）。也可以在 ROG Control → Doctor → Fix it 里自动修复。授权后需要注销并重新登录（或重启）才对自启的守护进程生效。
 
 ## 截图
 
