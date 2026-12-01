@@ -40,5 +40,5 @@
 
 ## 致谢
 
-- MHelper-0.3.1 — https://github.com/FranciumOS-org/MHelper
-- RogControl 0.6.0 — https://github.com/thanhnndev/rog-control-macos
+- Francium — MHelper-0.3.1：https://github.com/FranciumOS-org/MHelper
+- thanhnndev — RogControl 0.6.0：https://github.com/thanhnndev/rog-control-macos
