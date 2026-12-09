@@ -1,0 +1,23 @@
+name: Update RogControl 0.6.4 release notes
+
+on:
+  push:
+    branches:
+      - release-0.6.4-assets
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release assets
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Edit existing release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit v0.6.4-layout19-bilingual --notes-file RELEASE_NOTES.md

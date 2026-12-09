@@ -23,8 +23,8 @@
 
 ## 文件
 
-- `RogControl-0.6.4-bilingual-Layout19.zip`：正式发布包（含 App、支持文件、源码、截图和校验信息）。
-- `RogControl-0.6.4-bilingual-Layout19-source.zip`：Layout19 修改源码与本地化构建脚本。
+- `RogControl-0.6.4-bilingual-Layout19.zip`：正式发布包（`RogControl.app`，含双语二进制、语言包、音频标签库和图标）。
+- `RogControl-0.6.4-bilingual-Layout19-source.zip`：Layout19 修改源码、生成的 en/zh 源码与本地化构建脚本。
 - `SHA256.txt`：两个 ZIP 的 SHA256 校验值。
 
 ## 安装提示
