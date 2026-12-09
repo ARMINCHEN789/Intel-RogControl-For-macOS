@@ -1,0 +1,29 @@
+name: Publish RogControl 0.6.4
+
+on:
+  push:
+    tags:
+      - v0.6.4-layout19-bilingual
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release assets
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "RogControl 0.6.4 — Layout19 双语正式版" \
+            --notes-file RELEASE_NOTES.md \
+            RogControl-0.6.4-bilingual-Layout19.zip \
+            RogControl-0.6.4-bilingual-Layout19-source.zip \
+            SHA256.txt

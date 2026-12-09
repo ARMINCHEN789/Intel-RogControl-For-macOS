@@ -1,0 +1,2 @@
+59038a3291a744e33ad588d6125f53efd7f6ac0ef4050b8ea02fd0895412d982  RogControl-0.6.4-bilingual-Layout19.zip
+5e18e35fb301700322e03261c39074f65586d904ef14b36dbf976697f47020a4  RogControl-0.6.4-bilingual-Layout19-source.zip
