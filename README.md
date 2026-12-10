@@ -22,10 +22,13 @@ v0.6.4 Layout19 起，主界面在原「传感器与风扇 / 模式」之外新�
 
 | 版本 | 说明 | 下载 |
 | --- | --- | --- |
-| **v0.6.4-layout19-v3** | **键盘灯光修复 + 新界面版**：修复「颜色换不了、只有一盏红灯」；键盘灯光面板按 0.6.3 还原；主界面新增显卡 / 硬盘 / 网卡三块；设置面板型号改为 GU603ZM；诊断移除 ROG 扬声器；模式卡片与左列底部齐平 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.4-layout19-v3) |
+| **v0.6.4-rogaudio-v4** | **音效控件 + 界面数据修正版**：新增可安装的 ROG 音效控件（RogAudio.driver + rogaudiod），首次启动引导自动/手动安装；修复切换爆音、声音小、音乐低音薄；恢复功耗白色虚线、CPU 图表与电池百分比、菜单栏真机温度/功耗、充电上限高亮、「保持充电上限」/「人声」文案 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.4-rogaudio-v4) |
+| v0.6.4-layout19-v3 | **键盘灯光修复 + 新界面版**：修复「颜色换不了、只有一盏红灯」；键盘灯光面板按 0.6.3 还原；主界面新增显卡 / 硬盘 / 网卡三块；设置面板型号改为 GU603ZM；诊断移除 ROG 扬声器；模式卡片与左列底部齐平 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.4-layout19-v3) |
 | v0.6.3-bilingual | 0.6.3 中英双语自动切换修改版 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.3-bilingual) |
 
 > **键盘颜色为什么之前换不了（v3 已修复）**：颜色报文走 HID feature report `0x5D`（17 字节），旧代码却要求接口的 `MaxFeatureReportSize ≥ 93`（即 0x5D 本身）。N-KEY 键盘实际只暴露 **61 / 64** 字节的接口，过滤后设备列表为空，一条报文都没发出，只剩驱动固定的红色。现已改为按报文真实长度筛选、按接口真实容量补齐，并在 `神光同步` / `键盘亮度` 写入驱动后补发颜色（驱动的 `ASUS_SET_AURA` 只写红色）。自检：`RogControl_zh.bin --aura-test` → `aura 0x5D interface available: true`。逐条记录见 `source/docs/CHANGES-0.6.4-v3.md`。
+
+> **ROG 音效控件（v4）**：v3 及更早版本的音效面板需要另装 `RogAudio.driver` + `rogaudiod` 才会真正生效。v4 起发行包内置整套控件，首次打开 App 会引导自动安装（需管理员密码）或查看手动步骤；kext 因涉及 EFI 分区仍需手动配置并重启。详见 Release `v0.6.4-rogaudio-v4` 与附件 `CHANGES-0.6.4-v4-rogaudio.md`。逐条记录见工作区 `CHANGES-0.6.4-v4-rogaudio.md`。
 
 ## 截图
 
