@@ -259,3 +259,23 @@ successful devices = 2
 - 已按系统语言 `zh-Hans-SG` 重启为中文版，`RogControl_zh.bin` 常驻（PID 见工作日志）。
 
 > 补充说明：输入监控授权是按 **cdhash** 记录的，本项目每次重编译都会换 cdhash，所以系统设置里那条旧授权永远对不上新构建。现在代码已不再依赖这条授权（manager 打不开也能发报文），无需用户重新去系统设置里勾选。
+
+---
+
+## 十一、追加修正：设置面板「型号」改为 GU603ZM（2026-12-10 09:45）
+
+用户反馈：设置面板里的机型还写着 `ROG Zephyrus G14 · GA403WM`（上游 0.6.4 原始文案），与这台机器不符，要求改成 0.6.3 里显示的 `ROG Zephyrus M16 · GU603ZM (Intel port)`。
+
+**改动**：`SettingsEditor` 里型号行写死了字符串，三份源码同步替换。
+
+| 文件 | 行 | 原值 | 改后 |
+|---|---|---|---|
+| `localization/zh/main.swift` | 2494 | `ROG Zephyrus G14 · GA403WM` | `ROG Zephyrus M16 · GU603ZM (Intel port)` |
+| `localization/en/main.swift` | 2495 | 同上 | 同上 |
+| `macos/RogControl/RogControl.swift` | 2495 | 同上 | 同上 |
+
+**验证**：
+- 两份二进制里 `GA403WM` 出现次数为 **0**，新字符串出现 **1** 次（`strings` 校验）。
+- 中文快照 `window-6-settings.png`：`型号  ROG Zephyrus M16 · GU603ZM (Intel port)` / `版本 0.6.4`；英文快照同一行 `Model  ROG Zephyrus M16 · GU603ZM (Intel port)`。
+- App 内二进制重新渲染快照，版本号读 `CFBundleShortVersionString` 显示 **0.6.4**（命令行直跑显示 `dev`，属正常）。
+- 重新签名 `codesign -v --deep --strict` 通过；两个 zip 重打包，包内二进制与 App 内 MD5 一致（zh `0832f5d0…`、en `0c768db6…`）。
