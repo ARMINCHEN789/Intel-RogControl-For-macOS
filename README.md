@@ -10,8 +10,7 @@
 
 | 版本 | 说明 | 下载 |
 | --- | --- | --- |
-| **v0.6.4-layout19-v3** | **键盘灯光修复版**：修复「颜色换不了、只有一盏红灯」；键盘灯光面板按 0.6.3 还原；诊断移除 ROG 扬声器；模式卡片与左列底部齐平 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.4-layout19-v3) |
-| v0.6.4-layout19-bilingual | 0.6.4 Layout19 双语正式版 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.4-layout19-bilingual) |
+| **v0.6.4-layout19-v3** | **键盘灯光修复版**：修复「颜色换不了、只有一盏红灯」；键盘灯光面板按 0.6.3 还原；设置面板型号改为 GU603ZM；诊断移除 ROG 扬声器；模式卡片与左列底部齐平 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.4-layout19-v3) |
 | v0.6.3-bilingual | 0.6.3 中英双语自动切换修改版 | [Releases](https://github.com/ARMINCHEN789/Intel-RogControl-For-macOS/releases/tag/v0.6.3-bilingual) |
 
 > **键盘颜色为什么之前换不了（v3 已修复）**：颜色报文走 HID feature report `0x5D`（17 字节），旧代码却要求接口的 `MaxFeatureReportSize ≥ 93`（即 0x5D 本身）。N-KEY 键盘实际只暴露 **61 / 64** 字节的接口，过滤后设备列表为空，一条报文都没发出，只剩驱动固定的红色。现已改为按报文真实长度筛选、按接口真实容量补齐，并在 `神光同步` / `键盘亮度` 写入驱动后补发颜色（驱动的 `ASUS_SET_AURA` 只写红色）。自检：`RogControl_zh.bin --aura-test` → `aura 0x5D interface available: true`。逐条记录见 `source/docs/CHANGES-0.6.4-v3.md`。
