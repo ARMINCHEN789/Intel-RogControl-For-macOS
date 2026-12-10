@@ -28,7 +28,7 @@ v0.6.4 Layout19 起，主界面在原「传感器与风扇 / 模式」之外新�
 
 > **键盘颜色为什么之前换不了（v3 已修复）**：颜色报文走 HID feature report `0x5D`（17 字节），旧代码却要求接口的 `MaxFeatureReportSize ≥ 93`（即 0x5D 本身）。N-KEY 键盘实际只暴露 **61 / 64** 字节的接口，过滤后设备列表为空，一条报文都没发出，只剩驱动固定的红色。现已改为按报文真实长度筛选、按接口真实容量补齐，并在 `神光同步` / `键盘亮度` 写入驱动后补发颜色（驱动的 `ASUS_SET_AURA` 只写红色）。自检：`RogControl_zh.bin --aura-test` → `aura 0x5D interface available: true`。逐条记录见 `source/docs/CHANGES-0.6.4-v3.md`。
 
-> **ROG 音效控件（v4）**：v3 及更早版本的音效面板需要另装 `RogAudio.driver` + `rogaudiod` 才会真正生效。v4 起发行包内置整套控件，首次打开 App 会引导自动安装（需管理员密码）或查看手动步骤；kext 因涉及 EFI 分区仍需手动配置并重启。详见 Release `v0.6.4-rogaudio-v4` 与附件 `CHANGES-0.6.4-v4-rogaudio.md`。逐条记录见工作区 `CHANGES-0.6.4-v4-rogaudio.md`。
+> **ROG 音效控件（v4）**：v3 及更早版本的音效面板需要另装 `RogAudio.driver` + `rogaudiod` 才会真正生效。v4 起发行包内置整套控件，首次打开 App 会引导自动安装（需管理员密码）或查看手动步骤；kext（AsusWmi 0.3.3）已随包提供（主包 `audio-controls/kext/` 或独立包 `AsusWmi-0.3.3-kext.zip`），因涉及 EFI 分区仍需手动写入并重启。详见 Release `v0.6.4-rogaudio-v4` 与附件 `CHANGES-0.6.4-v4-rogaudio.md`。逐条记录见工作区 `CHANGES-0.6.4-v4-rogaudio.md`。
 
 ## 截图
 
