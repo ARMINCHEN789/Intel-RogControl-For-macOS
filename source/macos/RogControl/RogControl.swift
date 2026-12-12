@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 // Copyright (c) 2026 thanhnndev and contributors
-// RogControl: a small ROG Control Center for macOS on the GA403WM (ROG Zephyrus G14 2025): performance mode (Silent,
+// RogControl: a small ROG Control Center for macOS on the GU603ZM (ROG Zephyrus M16 2022): performance mode (Silent,
 // Balanced, Turbo, Manual power limits), battery charge limit, CPU temperature / package power / fan speeds, GPU MUX
 // state. Settings are kept per power source (AC / battery) and applied again when the source changes and at login, as asusd
 // does. Native app window and menu bar popover, SwiftUI, SF Symbols only.
 //
 // Inspired by asusctl / rog-control-center (asus-linux.org, Luke Jones and contributors, MPL-2.0); no code is taken from it.
 // Talks to kexts/AsusWmi through its user client (ABI: kexts/AsusWmi/asuswmi_abi.h, no sudo) and reads the sysctl
-// debug.amdcppc.sensors of kexts/AmdCppc.
+// debug.intelpower.sensors of the IntelPowerMSR kext (AmdCppc fallback).
 //
 // Command line (same binary):
 //   RogControl --bench [seconds]   runs Silent, Balanced and Turbo in turn under full load on every CPU and prints package
@@ -28,7 +28,7 @@ struct AsusState {
     var profile: Int? = nil, charge: Int? = nil
     var cpuFan = 0, gpuFan = 0
     var ppt = [0, 0, 0]
-    var ranges = [(15, 80), (25, 80), (35, 80)]
+    var ranges = [(15, 135), (25, 135), (35, 135)]
     var gpuMux: UInt32 = ~0, dgpu: UInt32 = ~0, baseTgp = 0
     var backlight: Int? = nil, backlightMax = 0
     var batDesign = 0, batFull = 0, batNow = 0, batState = 0, batRate = 0   // mAh, mAh, mAh, _BST state, mA
@@ -203,7 +203,7 @@ enum Sensors {
         guard p.count == 2, let sq = UInt32(p[0]), let c = UInt32(p[1]) else { return nil }
         return (sq, c)
     }
-    // energy preference (EPP) and core boost of CPU 0, from the AmdCppc report
+    // energy preference (EPP) and core boost of CPU 0, from the CPU power kext report
     static func cpuPolicy() -> CpuPolicy {
         var c = CpuPolicy()
         guard let r = string("debug.amdcppc.report"), let first = r.split(separator: "|").first else { return c }
@@ -213,7 +213,7 @@ enum Sensors {
         return c
     }
     static func read() -> (tctl: Double?, watts: Double?) {
-        guard let s = string("debug.amdcppc.sensors") else { return (nil, nil) }
+        guard let s = (string("debug.intelpower.sensors") ?? string("debug.amdcppc.sensors")) else { return (nil, nil) }
         var t: Double?, w: Double?
         for kv in s.split(separator: " ") {
             let p = kv.split(separator: "="); guard p.count == 2, let v = Double(p[1]) else { continue }
@@ -222,7 +222,7 @@ enum Sensors {
         }
         return (t, w)
     }
-    // average effective MHz of the busy CPUs 0-7 (Zen 5) and 8-23 (Zen 5c) from debug.amdcppc.freq
+    // average effective MHz of the busy CPUs from the CPU power kext freq report
     static func clocks() -> (big: Int, little: Int)? {
         guard let s = string("debug.amdcppc.freq") else { return nil }
         var big: [Int] = [], little: [Int] = []
@@ -443,7 +443,7 @@ enum Apply {
             let r = Asus.setFanCurve(fan: fan, c)
             if r == kIOReturnBadArgument {
                 // AsusWmi's own checks rejected the curve before anything was sent to the EC (0.3.1 refused some firmware
-                // curves, such as the GA403WM Silent ones; 0.3.2 accepts the firmware's own curves as they are).
+                // curves, such as the Zephyrus M16 Silent ones; 0.3.2 accepts the firmware's own curves as they are).
                 return "the \(fan == 0 ? "CPU" : "GPU") firmware fan curve did not pass AsusWmi's checks (\(c.prefix(8).map(String.init).joined(separator: "/")) C, \(c.suffix(8).map(String.init).joined(separator: "/")) %)"
             }
             guard r == KERN_SUCCESS else { return "the \(fan == 0 ? "CPU" : "GPU") fan curve was refused by the firmware (\(String(format: "0x%08x", r)), see asus-log in ioreg)" }
@@ -797,6 +797,7 @@ struct ModeBadge: View {
 
 struct PopoverTile: View {
     let mode: Mode, selected: Bool, unavailable: Bool, subtitle: String
+    var subtitleView: Text? = nil          // optional rich subtitle (e.g. custom-mode limits with the main value highlighted)
     let action: () -> Void
     @State private var hover = false
     var body: some View {
@@ -808,7 +809,11 @@ struct PopoverTile: View {
                     Spacer(minLength: 0)
                 }
                 HStack {
-                    Text(subtitle).font(.system(size: 10.5)).foregroundStyle(T.dim).lineLimit(1)
+                    if let rich = subtitleView {
+                        rich.font(.system(size: 10.5)).lineLimit(1)
+                    } else {
+                        Text(subtitle).font(.system(size: 10.5)).foregroundStyle(T.dim).lineLimit(1)
+                    }
                     Spacer(minLength: 4)
                     Segments(lit: mode.level, total: 4, height: 4, color: selected ? T.red : Color.white.opacity(0.4)).frame(width: 34)
                 }
@@ -992,7 +997,10 @@ struct ContentView: View {
                 ForEach(Mode.allCases) { mode in
                     let unavailable = mode == .turbo && !m.st.ac
                     let sub = unavailable ? "Needs charger" : (mode == .manual && !m.customReady) ? "Set up…" : mode.short
-                    PopoverTile(mode: mode, selected: m.activeMode == mode, unavailable: unavailable, subtitle: sub) {
+                    let rich: Text? = (mode == .manual && m.customReady) ?
+                        Text("\(m.settings.spl)").fontWeight(.bold).foregroundColor(T.red)
+                        + Text(" / \(m.settings.sppt) / \(m.settings.fppt) W").foregroundColor(T.dim) : nil
+                    PopoverTile(mode: mode, selected: m.activeMode == mode, unavailable: unavailable, subtitle: sub, subtitleView: rich) {
                         if mode == .manual && !m.customReady { openWindow(.limits) } else { m.choose(mode) }
                     }
                 }
@@ -1435,7 +1443,7 @@ struct RogWindowView: View {
         HStack(alignment: .center, spacing: 10) {     // sits in the title bar, centred on the traffic lights
             HStack(alignment: .lastTextBaseline, spacing: 10) {
                 Text("ROG CONTROL").font(T.num(16, .bold)).foregroundStyle(T.text)
-                Caps("Zephyrus G14 · GA403WM")
+                Caps("Zephyrus M16 · GU603ZM")
             }
             .padding(.leading, 68)        // clear the traffic lights
             Spacer()
@@ -1491,7 +1499,7 @@ struct LiveCard: View {
         Card(pad: 16, stretch: true) {
             HStack(alignment: .center, spacing: 20) {
                 Gauge(value: m.tctl ?? 0, maximum: 100, text: m.tctl.map { String(format: "%.0f", $0) } ?? "–", unit: "°C", caption: "CPU", size: 150)
-                Gauge(value: m.watts ?? 0, maximum: Double(limitNow > 0 ? limitNow : 80),
+                Gauge(value: m.watts ?? 0, maximum: Double(limitNow > 0 ? limitNow : 135),
                       text: m.watts.map { String(format: "%.0f", $0) } ?? "–", unit: "W", caption: "Package", size: 108)
                 VStack(alignment: .leading, spacing: 13) {
                     fan("CPU fan", m.st.cpuFan)
@@ -1580,7 +1588,13 @@ struct ModeCard: View {
                 ModeBadge(mode: mode, active: on, size: 22)
                 Text(mode.title).font(T.num(12.5)).foregroundStyle(T.text)
                 if mode == .manual || unavailable {      // the others explain themselves; their text is in the tooltip
-                    Text(desc).font(.system(size: 10.5)).foregroundStyle(T.dim).lineLimit(1)
+                    if mode == .manual && m.customReady {
+                        // Highlight the sustained limit (SPL / PL1): 80 W shows a bright 80, 135 W shows a bright 135.
+                        Text("\(m.settings.spl)").font(T.num(10.5, .bold)).foregroundColor(T.red)
+                        + Text(" / \(m.settings.sppt) / \(m.settings.fppt) W, your limits").font(.system(size: 10.5)).foregroundColor(T.dim)
+                    } else {
+                        Text(desc).font(.system(size: 10.5)).foregroundStyle(T.dim).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 4)
                 Segments(lit: mode.level, total: 4, height: 5, color: on ? T.red : Color.white.opacity(0.4)).frame(width: 40)
@@ -1685,7 +1699,7 @@ struct GpuTile: View {
         }
         .frame(maxWidth: .infinity).frame(height: 32).foregroundStyle(T.faint).opacity(0.6)
         .background(T.raised.opacity(0.5), in: Chamfer(cut: 8))
-        .help("Not available: Ultimate sends the panel to the RTX, and this Mac draws the desktop on the Radeon 890M.")
+        .help("Not available: Ultimate sends the panel to the RTX, and this Mac draws the desktop on the Intel Iris Xe iGPU.")
         .accessibilityLabel("GPU mode Ultimate, not available")
     }
     func stat<V: View>(_ k: String, _ v: V) -> some View {
@@ -2390,7 +2404,7 @@ struct SettingsEditor: View {
                 Toggle("Open at login", isOn: Binding(get: { m.loginEnabled }, set: { m.setLogin($0) })).toggleStyle(.switch).labelsHidden().tint(T.red)
             }
             Rectangle().fill(T.line).frame(height: 1).padding(.vertical, 14)
-            row("Model") { Text("ROG Zephyrus G14 · GA403WM").foregroundStyle(T.dim) }
+            row("Model") { Text("ROG Zephyrus M16 · GU603ZM").foregroundStyle(T.dim) }
             row("Version") { Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev").foregroundStyle(T.dim) }
             row("Created by") { Link("thanhnndev", destination: URL(string: "https://github.com/thanhnndev")!).foregroundStyle(T.red) }
             row("Inspired by", last: true) { Link("asusctl and asus-linux", destination: URL(string: "https://asus-linux.org")!).foregroundStyle(T.red) }

@@ -22,9 +22,9 @@
 //   sysctl debug.asuswmi.profile=<0|1|2>   0 balanced, 1 turbo (overboost), 2 silent   (throttle_thermal_policy 0x00120075)
 //   sysctl debug.asuswmi.fan_custom=<0|1>  1: the current profile's firmware fan curves as custom curves (fans "manual",
 //                                          unchanged duty; enables the power limits), 0: back to the profile's own
-//   sysctl debug.asuswmi.ppt_spl=<W>       PL1 sustained   AC 15..80 W, battery 15..35 W   (0x001200A3)
-//   sysctl debug.asuswmi.ppt_sppt=<W>      PL2 slow        AC 25..80 W, battery 25..35 W   (0x001200A0)
-//   sysctl debug.asuswmi.ppt_fppt=<W>      PL3 fast        AC 35..80 W, battery 35..65 W   (0x001200C1)
+//   sysctl debug.asuswmi.ppt_spl=<W>       PL1 sustained   AC 15..135 W, battery 15..35 W  (0x001200A3)
+//   sysctl debug.asuswmi.ppt_sppt=<W>      PL2 slow        AC 25..135 W, battery 25..35 W  (0x001200A0)
+//   sysctl debug.asuswmi.ppt_fppt=<W>      PL3 fast        AC 35..135 W, battery 35..65 W  (0x001200C1)
 //   sysctl debug.asuswmi.charge_limit=<%>  battery charge end 20..100 (0x00120057)
 //   sysctl debug.asuswmi.probe=<dev id>    then read debug.asuswmi.probe: raw DSTS of any device id (exploration)
 //   sysctl debug.asuswmi.backlight[=<n>]   EC brightness level 0..200 through AWMI.WMAA (the NVIDIA WMI-EC backlight method:
@@ -95,7 +95,7 @@ static const Known kKnown[] = {
 
 // asus-armoury power_limits for DMI board GA403WM: { min, max } per source
 struct Range { int lo, hi; };
-static const Range kAcPpt[3] = { { 15, 80 }, { 25, 80 }, { 35, 80 } };   // spl, sppt, fppt
+static const Range kAcPpt[3] = { { 15, 135 }, { 25, 135 }, { 35, 135 } };  // spl, sppt, fppt (GU603ZM/i7-12700H PL1=PL2=135W)
 static const Range kDcPpt[3] = { { 15, 35 }, { 25, 35 }, { 35, 65 } };
 static const uint32_t kPptDev[3] = { DEV_PPT_SPL, DEV_PPT_SPPT, DEV_PPT_FPPT };
 
